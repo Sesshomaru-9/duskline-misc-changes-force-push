@@ -40,19 +40,31 @@ ENTRY = (
 )
 
 
+# Gate bounds, named so the check below reads as the rule it enforces
+# rather than as magic numbers a later edit could silently drift from.
+MIN_ENTRY_CHARS = 1
+MAX_ENTRY_CHARS = 200
+
+
 def validate_entry(text: str) -> str:
     """Validate the entry against the gate and return it unchanged.
 
     The gate requires UTF-8 text of 1 to 200 characters, not only
     white space; the brief additionally wants one tight line, so a
-    newline anywhere in the text is rejected too. Raising here,
+    newline anywhere in the text is rejected too. Leading or
+    trailing white space is rejected as well: it would spend part
+    of the 200-character budget on invisible padding and make the
+    written line differ from the joke as read. Raising here,
     before any file is touched, means a future edit that breaks
     the gate fails loudly in development instead of silently
     submitting an invalid entry.
     """
     assert isinstance(text, str), "entry must be text"
-    assert 1 <= len(text) <= 200, f"entry must be 1-200 chars: {len(text)}"
+    assert MIN_ENTRY_CHARS <= len(text) <= MAX_ENTRY_CHARS, (
+        f"entry must be {MIN_ENTRY_CHARS}-{MAX_ENTRY_CHARS} chars: {len(text)}"
+    )
     assert text.strip(), "entry must not be only white space"
+    assert text == text.strip(), "entry must not pad its edges with white space"
     assert "\n" not in text and "\r" not in text, "entry must be one line"
     # Encoding must succeed as UTF-8, the gate's stated encoding.
     text.encode("utf-8")
